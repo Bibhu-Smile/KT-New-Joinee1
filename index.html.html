@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Joining Form · New Joinee</title>
+    <!-- Bootstrap 5 + Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <!-- html2pdf (for PDF generation) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <style>
+        body { background: #f8f9fa; font-size: 14px; }
+        .section-card { margin-bottom: 1.5rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .section-card .card-header { background-color: #e9ecef; font-weight: 600; }
+        .form-label { font-weight: 500; }
+        .dynamic-row { margin-bottom: 10px; }
+        .remove-row { cursor: pointer; color: #dc3545; }
+        .photo-preview { max-width: 100px; max-height: 100px; border-radius: 8px; object-fit: cover; margin-top: 5px; }
+        .table-responsive { font-size: 13px; }
+        .badge-submitted { background: #28a745; }
+        .no-print { }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; }
+            .section-card { box-shadow: none; border: 1px solid #ddd; }
+        }
+        .tab-content { padding-top: 1.5rem; }
+        .nav-tabs .nav-link { color: #495057; }
+        .nav-tabs .nav-link.active { font-weight: 600; }
+        .signature-line { border-bottom: 1px solid #000; width: 200px; display: inline-block; margin: 0 10px; }
+        /* For PDF print */
+        .pdf-view { padding: 20px; background: white; }
+        .pdf-view table { width: 100%; border-collapse: collapse; }
+        .pdf-view td, .pdf-view th { border: 1px solid #444; padding: 4px 8px; vertical-align: top; }
+        .pdf-view .header-title { background: #f0f0f0; font-weight: bold; text-align: center; }
+        .pdf-view .photo-placeholder { width: 100px; height: 120px; border: 1px solid #666; display: flex; align-items: center; justify-content: center; background: #fafafa; font-size: 12px; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="container my-4">
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-tabs no-print" id="myTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="form-tab" data-bs-toggle="tab" data-bs-target="#form" type="button" role="tab">📝 Joining Form</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="dashboard-tab" data-bs-toggle="tab" data-bs-target="#dashboard" type="button" role="tab">📊 Dashboard (HR)</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="myTabContent">
+            <!-- ===================== FORM TAB ===================== -->
+            <div class="tab-pane fade show active" id="form" role="tabpanel">
+                <form id="joiningForm" onsubmit="submitForm(event)">
+                    <input type="hidden" name="form_id" id="form_id" value="">
+                    <!-- Joining Date -->
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Joining Date *</label>
+                            <input type="date" name="joining_date" id="joining_date" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <!-- Photo -->
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Photo (Passport size)</label>
+                            <input type="file" class="form-control" accept="image/*" capture="environment" id="photoInput" onchange="previewPhoto(event)">
+                            <img id="photoPreview" class="photo-preview" style="display:none;">
+                        </div>
+                    </div>
+
+                    <!-- Personal Details -->
+                    <div class="card section-card">
+                        <div class="card-header">Personal Details</div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6"><label class="form-label">Name (in full) *</label><input type="text" name="name" class="form-control" required></div>
+                                <div class="col-md-3"><label class="form-label">Date of Birth *</label><input type="date" name="dob" class="form-control" required></div>
+                                <div class="col-md-3"><label class="form-label">Birth Place</label><input type="text" name="birth_place" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Gender</label>
+                                    <select name="gender" class="form-select"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+                                </div>
+                                <div class="col-md-3"><label class="form-label">Blood Group</label><input type="text" name="blood_group" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Age</label><input type="number" name="age" class="form-control"></div>
+                                <div class="col-md-6"><label class="form-label">Disability</label>
+                                    <div class="d-flex gap-3"><select name="disability" class="form-select w-auto"><option value="No">No</option><option value="Yes">Yes</option></select>
+                                    <input type="text" name="disability_details" class="form-control" placeholder="If Yes, details"></div>
+                                </div>
+                                <div class="col-md-6"><label class="form-label">Aadhaar Card No.</label><input type="text" name="aadhaar" class="form-control"></div>
+                                <div class="col-md-6"><label class="form-label">Email (personal) *</label><input type="email" name="email" class="form-control" required></div>
+                                <div class="col-md-6"><label class="form-label">Emergency Contact (Family)</label><input type="text" name="emergency_contact" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Contact No.</label><input type="text" name="contact_no" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">WhatsApp No.</label><input type="text" name="whatsapp_no" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Hobbies</label><input type="text" name="hobbies" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Nationality</label><input type="text" name="nationality" class="form-control" value="Indian"></div>
+                                <div class="col-md-3"><label class="form-label">Marital Status</label>
+                                    <select name="marital_status" class="form-select"><option value="">Select</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select>
+                                </div>
+                                <div class="col-md-3"><label class="form-label">Religion</label><input type="text" name="religion" class="form-control"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Education -->
+                    <div class="card section-card">
+                        <div class="card-header">Educational Background</div>
+                        <div class="card-body">
+                            <div id="educationContainer">
+                                <div class="row education-row g-2 align-items-end">
+                                    <div class="col-12 col-md-2"><label class="form-label">Course</label><input name="course[]" class="form-control" placeholder="e.g. B.Sc"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Board</label><input name="board[]" class="form-control" placeholder="Board"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Institute</label><input name="institute[]" class="form-control" placeholder="Institute"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">University</label><input name="university[]" class="form-control" placeholder="University"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Year of completion</label><input name="year[]" class="form-control" placeholder="Year"></div>
+                                    <div class="col-12 col-md-2"><button type="button" class="btn btn-outline-danger remove-row mt-2" onclick="removeRow(this,'education')">✕</button></div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-secondary mt-2" onclick="addRow('education')">+ Add Education</button>
+                        </div>
+                    </div>
+
+                    <!-- Experience -->
+                    <div class="card section-card">
+                        <div class="card-header">Prior Experience</div>
+                        <div class="card-body">
+                            <div id="experienceContainer">
+                                <div class="row experience-row g-2 align-items-end">
+                                    <div class="col-12 col-md-2"><label class="form-label">Designation</label><input name="designation[]" class="form-control" placeholder="Designation"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Dept./Function</label><input name="department[]" class="form-control" placeholder="Dept"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Institution</label><input name="inst_name[]" class="form-control" placeholder="Name"></div>
+                                    <div class="col-12 col-md-1"><label class="form-label">City</label><input name="city[]" class="form-control" placeholder="City"></div>
+                                    <div class="col-12 col-md-1"><label class="form-label">From</label><input name="from_date[]" class="form-control" placeholder="YYYY"></div>
+                                    <div class="col-12 col-md-1"><label class="form-label">To</label><input name="to_date[]" class="form-control" placeholder="YYYY"></div>
+                                    <div class="col-12 col-md-1"><label class="form-label">Tenure</label><input name="tenure[]" class="form-control" placeholder="e.g. 2y 3m"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Reason for leaving</label><input name="reason[]" class="form-control" placeholder="Reason"></div>
+                                    <div class="col-12 col-md-1"><button type="button" class="btn btn-outline-danger remove-row mt-2" onclick="removeRow(this,'experience')">✕</button></div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-secondary mt-2" onclick="addRow('experience')">+ Add Experience</button>
+                        </div>
+                    </div>
+
+                    <!-- Addresses -->
+                    <div class="card section-card">
+                        <div class="card-header">Address Details</div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <h6>Present Address</h6>
+                                    <input name="present_at" class="form-control mb-1" placeholder="At">
+                                    <input name="present_po" class="form-control mb-1" placeholder="Po">
+                                    <input name="present_ps_dist" class="form-control mb-1" placeholder="Ps - Dist">
+                                    <input name="present_contact" class="form-control mb-1" placeholder="Contact No.">
+                                    <input name="present_state" class="form-control" placeholder="State - Country - Pin code">
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Permanent Address</h6>
+                                    <input name="permanent_at" class="form-control mb-1" placeholder="At">
+                                    <input name="permanent_po" class="form-control mb-1" placeholder="Po">
+                                    <input name="permanent_ps_dist" class="form-control mb-1" placeholder="Ps - Dist">
+                                    <input name="permanent_contact" class="form-control mb-1" placeholder="Contact No.">
+                                    <input name="permanent_state" class="form-control" placeholder="State - Country - Pin code">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bank Details -->
+                    <div class="card section-card">
+                        <div class="card-header">Bank Account Details</div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-3"><label class="form-label">Bank Name</label><input name="bank_name" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Branch</label><input name="branch" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Account Number</label><input name="account_no" class="form-control"></div>
+                                <div class="col-md-2"><label class="form-label">Branch Code</label><input name="branch_code" class="form-control"></div>
+                                <div class="col-md-2"><label class="form-label">IFSC Code</label><input name="ifsc" class="form-control"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Family Details -->
+                    <div class="card section-card">
+                        <div class="card-header">Family Details</div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4"><label class="form-label">Father's Full Name</label><input name="father_name" class="form-control"></div>
+                                <div class="col-md-2"><label class="form-label">Age</label><input name="father_age" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Occupation</label><input name="father_occupation" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Current Work Status</label><input name="father_work_status" class="form-control"></div>
+                                <div class="col-md-4"><label class="form-label">Mother's Maiden Name</label><input name="mother_name" class="form-control"></div>
+                                <div class="col-md-2"><label class="form-label">Age</label><input name="mother_age" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Occupation</label><input name="mother_occupation" class="form-control"></div>
+                                <div class="col-md-4"><label class="form-label">Spouse Name (if married)</label><input name="spouse_name" class="form-control"></div>
+                                <div class="col-md-2"><label class="form-label">Age</label><input name="spouse_age" class="form-control"></div>
+                                <div class="col-md-3"><label class="form-label">Occupation</label><input name="spouse_occupation" class="form-control"></div>
+                                <div class="col-md-4"><label class="form-label">Number of children</label><input name="children_count" class="form-control" type="number" min="0"></div>
+                                <div class="col-md-4"><label class="form-label">Are they dependents?</label>
+                                    <select name="children_dependents" class="form-select"><option value="No">No</option><option value="Yes">Yes</option></select>
+                                </div>
+                            </div>
+                            <!-- Siblings -->
+                            <hr>
+                            <h6>Siblings</h6>
+                            <div id="siblingsContainer">
+                                <div class="row siblings-row g-2 align-items-end">
+                                    <div class="col-12 col-md-2"><label class="form-label">Name</label><input name="sib_name[]" class="form-control" placeholder="Name"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Relationship</label>
+                                        <select name="sib_rel[]" class="form-select"><option>Brother</option><option>Sister</option></select>
+                                    </div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Employed (Y/N)</label>
+                                        <select name="sib_employed[]" class="form-select"><option>Y</option><option>N</option></select>
+                                    </div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Education</label><input name="sib_edu[]" class="form-control" placeholder="Education"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Marital Status</label><input name="sib_marital[]" class="form-control" placeholder="Single/Married"></div>
+                                    <div class="col-12 col-md-1"><label class="form-label">Residing In</label><input name="sib_residing[]" class="form-control" placeholder="City"></div>
+                                    <div class="col-12 col-md-1"><button type="button" class="btn btn-outline-danger remove-row mt-2" onclick="removeRow(this,'siblings')">✕</button></div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-secondary mt-2" onclick="addRow('siblings')">+ Add Sibling</button>
+                        </div>
+                    </div>
+
+                    <!-- Documents -->
+                    <div class="card section-card">
+                        <div class="card-header">Documents for submission</div>
+                        <div class="card-body">
+                            <div id="documentsContainer">
+                                <div class="row documents-row g-2 align-items-end">
+                                    <div class="col-12 col-md-5"><label class="form-label">Document</label><input name="doc_name[]" class="form-control" placeholder="e.g. Copy of Class 10th Certificate"></div>
+                                    <div class="col-12 col-md-4"><label class="form-label">Details</label><input name="doc_detail[]" class="form-control" placeholder="Details (if any)"></div>
+                                    <div class="col-12 col-md-2"><label class="form-label">Yes/No</label>
+                                        <select name="doc_yn[]" class="form-select"><option>Yes</option><option>No</option></select>
+                                    </div>
+                                    <div class="col-12 col-md-1"><button type="button" class="btn btn-outline-danger remove-row mt-2" onclick="removeRow(this,'documents')">✕</button></div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-secondary mt-2" onclick="addRow('documents')">+ Add Document</button>
+                        </div>
+                    </div>
+
+                    <!-- Declaration -->
+                    <div class="card section-card">
+                        <div class="card-body">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="declaration" required>
+                                <label class="form-check-label" for="declaration">
+                                    I hereby declare that all the information furnished above is true to the best of my knowledge and belief. I will do all my duties to the best of my ability and follow the code of conduct of the company maintaining required level of discipline as set by the company.
+                                </label>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-6"><label class="form-label">Date</label><input type="date" name="declaration_date" class="form-control" required></div>
+                                <div class="col-md-6"><label class="form-label">Signature (type full name)</label><input type="text" name="signature" class="form-control" placeholder="Full Name" required></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 no-print">
+                        <button type="submit" class="btn btn-primary">Submit Form</button>
+                        <button type="reset" class="btn btn-secondary">Reset</button>
+                    </div>
+                    <div id="formMessage" class="mt-3"></div>
+                </form>
+            </div>
+
+            <!-- ===================== DASHBOARD TAB ===================== -->
+            <div class="tab-pane fade" id="dashboard" role="tabpanel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4>HR Dashboard</h4>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="refreshDashboard()">🔄 Refresh</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Name</th>
+                                <th>Joining Date</th>
+                                <th>Submitted</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashboardBody">
+                            <!-- populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="dashboardMessage" class="text-muted"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== MODAL FOR VIEW/PDF ===================== -->
+    <div class="modal fade" id="viewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Joining Form Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="viewModalBody">
+                    <!-- content loaded by JS -->
+                </div>
+                <div class="modal-footer no-print">
+                    <button class="btn btn-success" onclick="downloadPDF()">📄 Download PDF</button>
+                    <button class="btn btn-info" onclick="printView()">🖨️ Print</button>
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ===== GLOBALS =====
+        let currentViewData = null;
+        let viewModalInstance = null;
+
+        // ===== DYNAMIC ROWS =====
+        function addRow(containerId) {
+            const container = document.getElementById(containerId + 'Container');
+            const firstRow = container.querySelector('.row');
+            if (!firstRow) return;
+            const newRow = firstRow.cloneNode(true);
+            // clear inputs
+            newRow.querySelectorAll('input, select').forEach(el => {
+                if (el.tagName === 'INPUT') el.value = '';
+                else if (el.tagName === 'SELECT') el.selectedIndex = 0;
+            });
+            // find and update remove button
+            const removeBtn = newRow.querySelector('.remove-row');
+            if (removeBtn) removeBtn.onclick = function() { removeRow(this, containerId); };
+            container.appendChild(newRow);
+        }
+
+        function removeRow(btn, containerId) {
+            const container = document.getElementById(containerId + 'Container');
+            if (container.children.length <= 1) {
+                alert('At least one row is required.');
+                return;
+            }
+            const row = btn.closest('.row');
+            if (row) row.remove();
+        }
+
+        // ===== PHOTO PREVIEW =====
+        function previewPhoto(event) {
+            const file = event.target.files[0];
+            const preview = document.getElementById('photoPreview');
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.style.display = 'none';
+            }
+        }
+
+        // ===== SUBMIT FORM =====
+        function submitForm(e) {
+            e.preventDefault();
+            const form = document.getElementById('joiningForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+            // Gather all data
+            const formData = new FormData(form);
+            const data = {};
+            for (let [key, value] of formData.entries()) {
+                // handle array fields (they have [] in name)
+                if (key.endsWith('[]')) {
+                    const baseKey = key.slice(0, -2);
+                    if (!data[baseKey]) data[baseKey] = [];
+                    data[baseKey].push(value);
+                } else {
+                    data[key] = value;
+                }
+            }
+            // photo
+            const photoInput = document.getElementById('photoInput');
+            if (photoInput.files && photoInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    data.photo = e.target.result;
+                    saveSubmission(data);
+                };
+                reader.readAsDataURL(photoInput.files[0]);
+            } else {
+                data.photo = '';
+                saveSubmission(data);
+            }
+        }
+
+        function saveSubmission(data) {
+            // Add metadata
+            data.id = Date.now();
+            data.submittedAt = new Date().toLocaleString();
+            // Get existing records
+            let records = JSON.parse(localStorage.getItem('joiningRecords')) || [];
+            records.push(data);
+            localStorage.setItem('joiningRecords', JSON.stringify(records));
+            document.getElementById('formMessage').innerHTML = `<div class="alert alert-success">✅ Form submitted successfully! ID: ${data.id}</div>`;
+            // Reset photo preview
+            document.getElementById('photoPreview').style.display = 'none';
+            // Optionally clear form? We'll keep it.
+            // Switch to dashboard
+            const dashboardTab = document.querySelector('#dashboard-tab');
+            if (dashboardTab) dashboardTab.click();
+            refreshDashboard();
+        }
+
+        // ===== DASHBOARD =====
+        function refreshDashboard() {
+            const records = JSON.parse(localStorage.getItem('joiningRecords')) || [];
+            const tbody = document.getElementById('dashboardBody');
+            const msg = document.getElementById('dashboardMessage');
+            if (records.length === 0) {
+                tbody.innerHTML = '';
+                msg.textContent = 'No submissions yet.';
+                return;
+            }
+            msg.textContent = `Total: ${records.length} submissions`;
+            tbody.innerHTML = records.map((rec, idx) => {
+                const name = rec.name || 'N/A';
+                const joinDate = rec.joining_date || 'N/A';
+                const sub = rec.submittedAt || 'N/A';
+                return `<tr>
+                    <td>${idx+1}</td>
+                    <td>${name}</td>
+                    <td>${joinDate}</td>
+                    <td>${sub}</td>
+                    <td><button class="btn btn-sm btn-primary" onclick="viewRecord(${rec.id})">View</button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        // ===== VIEW RECORD (Modal) =====
+        function viewRecord(id) {
+            const records = JSON.parse(localStorage.getItem('joiningRecords')) || [];
+            const rec = records.find(r => r.id === id);
+            if (!rec) {
+                alert('Record not found');
+                return;
+            }
+            currentViewData = rec;
+            // Build HTML representation
+            const modalBody = document.getElementById('viewModalBody');
+            modalBody.innerHTML = buildViewHTML(rec);
+            // Show modal
+            if (!viewModalInstance) {
+                viewModalInstance = new bootstrap.Modal(document.getElementById('viewModal'));
+            }
+            viewModalInstance.show();
+        }
+
+        function buildViewHTML(rec) {
+            // Helper to safely get values
+            const g = (key) => rec[key] || '';
+            const arr = (key) => Array.isArray(rec[key]) ? rec[key] : [];
+            // Photo
+            const photoHtml = rec.photo ? `<img src="${rec.photo}" style="max-width:120px; max-height:150px; border:1px solid #ccc; border-radius:4px;">` : 'No photo';
+
+            // Education rows
+            let eduHtml = '';
+            const courses = arr('course'), boards = arr('board'), institutes = arr('institute'), universities = arr('university'), years = arr('year');
+            for (let i=0; i<courses.length; i++) {
+                if (courses[i]) eduHtml += `<tr><td>${courses[i]}</td><td>${boards[i]||''}</td><td>${institutes[i]||''}</td><td>${universities[i]||''}</td><td>${years[i]||''}</td></tr>`;
+            }
+
+            // Experience rows
+            let expHtml = '';
+            const desig = arr('designation'), dept = arr('department'), inst = arr('inst_name'), city = arr('city'), fromD = arr('from_date'), toD = arr('to_date'), tenure = arr('tenure'), reason = arr('reason');
+            for (let i=0; i<desig.length; i++) {
+                if (desig[i]) expHtml += `<tr><td>${desig[i]}</td><td>${dept[i]||''}</td><td>${inst[i]||''}</td><td>${city[i]||''}</td><td>${fromD[i]||''}</td><td>${toD[i]||''}</td><td>${tenure[i]||''}</td><td>${reason[i]||''}</td></tr>`;
+            }
+
+            // Siblings
+            let sibHtml = '';
+            const sibName = arr('sib_name'), sibRel = arr('sib_rel'), sibEmp = arr('sib_employed'), sibEdu = arr('sib_edu'), sibMar = arr('sib_marital'), sibRes = arr('sib_residing');
+            for (let i=0; i<sibName.length; i++) {
+                if (sibName[i]) sibHtml += `<tr><td>${sibName[i]}</td><td>${sibRel[i]||''}</td><td>${sibEmp[i]||''}</td><td>${sibEdu[i]||''}</td><td>${sibMar[i]||''}</td><td>${sibRes[i]||''}</td></tr>`;
+            }
+
+            // Documents
+            let docHtml = '';
+            const docName = arr('doc_name'), docDetail = arr('doc_detail'), docYn = arr('doc_yn');
+            for (let i=0; i<docName.length; i++) {
+                if (docName[i]) docHtml += `<tr><td>${docName[i]}</td><td>${docDetail[i]||''}</td><td>${docYn[i]||''}</td></tr>`;
+            }
+
+            return `
+            <div id="pdfContent" class="pdf-view">
+                <h4 class="text-center">Joining Form</h4>
+                <p><strong>Joining Date:</strong> ${g('joining_date')}</p>
+                <div class="row">
+                    <div class="col-2"><strong>Photo:</strong><br>${photoHtml}</div>
+                </div>
+                <h5>Personal Details</h5>
+                <table>
+                    <tr><th>Name</th><td>${g('name')}</td><th>DOB</th><td>${g('dob')}</td></tr>
+                    <tr><th>Birth Place</th><td>${g('birth_place')}</td><th>Gender</th><td>${g('gender')}</td></tr>
+                    <tr><th>Blood Group</th><td>${g('blood_group')}</td><th>Age</th><td>${g('age')}</td></tr>
+                    <tr><th>Disability</th><td>${g('disability')} ${g('disability_details')}</td><th>Aadhaar</th><td>${g('aadhaar')}</td></tr>
+                    <tr><th>Email</th><td>${g('email')}</td><th>Emergency Contact</th><td>${g('emergency_contact')}</td></tr>
+                    <tr><th>Contact No.</th><td>${g('contact_no')}</td><th>WhatsApp</th><td>${g('whatsapp_no')}</td></tr>
+                    <tr><th>Hobbies</th><td>${g('hobbies')}</td><th>Nationality</th><td>${g('nationality')}</td></tr>
+                    <tr><th>Marital Status</th><td>${g('marital_status')}</td><th>Religion</th><td>${g('religion')}</td></tr>
+                </table>
+                <h5 class="mt-3">Educational Background</h5>
+                <table>
+                    <thead><tr><th>Course</th><th>Board</th><th>Institute</th><th>University</th><th>Year</th></tr></thead>
+                    <tbody>${eduHtml || '<tr><td colspan="5">None provided</td></tr>'}</tbody>
+                </table>
+                <h5 class="mt-3">Prior Experience</h5>
+                <table>
+                    <thead><tr><th>Designation</th><th>Dept</th><th>Institution</th><th>City</th><th>From</th><th>To</th><th>Tenure</th><th>Reason</th></tr></thead>
+                    <tbody>${expHtml || '<tr><td colspan="8">None provided</td></tr>'}</tbody>
+                </table>
+                <h5 class="mt-3">Address Details</h5>
+                <table>
+                    <tr><th>Present Address</th><td>At: ${g('present_at')}, Po: ${g('present_po')}, Ps-Dist: ${g('present_ps_dist')}, Contact: ${g('present_contact')}, State: ${g('present_state')}</td></tr>
+                    <tr><th>Permanent Address</th><td>At: ${g('permanent_at')}, Po: ${g('permanent_po')}, Ps-Dist: ${g('permanent_ps_dist')}, Contact: ${g('permanent_contact')}, State: ${g('permanent_state')}</td></tr>
+                </table>
+                <h5 class="mt-3">Bank Account Details</h5>
+                <table>
+                    <tr><th>Bank</th><td>${g('bank_name')}</td><th>Branch</th><td>${g('branch')}</td></tr>
+                    <tr><th>Account No.</th><td>${g('account_no')}</td><th>Branch Code</th><td>${g('branch_code')}</td></tr>
+                    <tr><th>IFSC</th><td>${g('ifsc')}</td></tr>
+                </table>
+                <h5 class="mt-3">Family Details</h5>
+                <table>
+                    <tr><th>Father</th><td>${g('father_name')} (Age: ${g('father_age')}, Occ: ${g('father_occupation')}, Work Status: ${g('father_work_status')})</td></tr>
+                    <tr><th>Mother</th><td>${g('mother_name')} (Age: ${g('mother_age')}, Occ: ${g('mother_occupation')})</td></tr>
+                    <tr><th>Spouse</th><td>${g('spouse_name')} (Age: ${g('spouse_age')}, Occ: ${g('spouse_occupation')})</td></tr>
+                    <tr><th>Children</th><td>Count: ${g('children_count')}, Dependents: ${g('children_dependents')}</td></tr>
+                </table>
+                <h6>Siblings</h6>
+                <table>
+                    <thead><tr><th>Name</th><th>Relationship</th><th>Employed</th><th>Education</th><th>Marital Status</th><th>Residing In</th></tr></thead>
+                    <tbody>${sibHtml || '<tr><td colspan="6">None listed</td></tr>'}</tbody>
+                </table>
+                <h5 class="mt-3">Documents</h5>
+                <table>
+                    <thead><tr><th>Document</th><th>Details</th><th>Yes/No</th></tr></thead>
+                    <tbody>${docHtml || '<tr><td colspan="3">None listed</td></tr>'}</tbody>
+                </table>
+                <hr>
+                <p><strong>Declaration:</strong> I hereby declare that all the information furnished above is true to the best of my knowledge and belief. I will do all my duties to the best of my ability and follow the code of conduct of the company maintaining required level of discipline as set by the company.</p>
+                <p><strong>Date:</strong> ${g('declaration_date')} &nbsp;&nbsp; <strong>Signature:</strong> ${g('signature')}</p>
+                <p class="text-muted">Submitted on: ${g('submittedAt')}</p>
+            </div>
+            `;
+        }
+
+        // ===== PDF GENERATION =====
+        function downloadPDF() {
+            const element = document.getElementById('pdfContent');
+            if (!element) return alert('No content to export.');
+            // Remove any previous PDF generation overlays
+            const opt = {
+                margin:        [0.5, 0.5, 0.5, 0.5],
+                filename:     `Joining_Form_${currentViewData.id}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, letterRendering: true },
+                jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        function printView() {
+            const content = document.getElementById('pdfContent');
+            if (!content) return;
+            const win = window.open('', '_blank', 'width=800,height=600');
+            if (!win) {
+                alert('Please allow popups for this site.');
+                return;
+            }
+            win.document.write(`
+                <html><head><title>Print</title>
+                <style>
+                    body { font-family: Arial, sans-serif; padding: 20px; }
+                    table { border-collapse: collapse; width: 100%; }
+                    td, th { border: 1px solid #444; padding: 4px 8px; vertical-align: top; }
+                    .pdf-view { max-width: 100%; }
+                    .photo-placeholder { border: 1px solid #666; }
+                </style>
+                </head><body>
+                ${content.outerHTML}
+                <script>
+                    window.onload = function() { window.print(); window.close(); }
+                <\/script>
+                </body></html>
+            `);
+            win.document.close();
+        }
+
+        // ===== INIT =====
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set today's date as default joining and declaration date
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('joining_date').value = today;
+            document.querySelector('input[name="declaration_date"]').value = today;
+            // Load dashboard
+            refreshDashboard();
+        });
+    </script>
+</body>
+</html>
